@@ -1,0 +1,30 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  stack:
+    # The dev container, built from nothing, and in it what the README's quick start does, with the tests.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: .devcontainer
+    steps:
+      - uses: actions/checkout@v7
+      - run: USER_UID=$(id -u) USER_GID=$(id -g) docker compose build
+      - run: docker compose up -d
+      - run: docker compose exec -T ros bash .devcontainer/post-create.sh
+      - run: docker compose exec -T ros bash -lc cb
+      - name: Tests, with the simulator at a speed that the runner can keep
+        run: >-
+          docker compose exec -T -e STACK_TEST_FACTOR=0.25 -w /workspace/ros2_ws ros bash -lc
+          "colcon test --packages-select mm_bringup mm_moveit_config --event-handlers console_direct+
+          && colcon test-result --verbose"

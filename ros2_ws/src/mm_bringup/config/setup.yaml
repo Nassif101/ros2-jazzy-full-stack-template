@@ -1,0 +1,23 @@
+# The robot and its world, as the rest of this package assumes them. The launch files read this file. The files of Nav2,
+# MoveIt and RViz repeat parts of it; test/test_setup.py compares them with it, so start here when you change the robot.
+# Files are named by the ROS package that installs them and the path in its share directory.
+robot:
+  urdf: {package: mujoco_site_testbed, file: robot/mobile_manipulator.urdf}  # or a .xacro file
+  frames: {map: map, odom: odom, base: base_footprint}  # base: a link at the height of the ground
+  topics: {cmd_vel: /cmd_vel, odom: /odom, cloud: /livox/lidar, cropped_cloud: /points_cropped}
+  arm:
+    group: arm                  # MoveIt's planning group; arm_to takes another one with --ros-args -p group:=...
+    controller: arm_controller  # ros2_control's joint trajectory controller
+    joints: [shoulder_pan_joint, shoulder_lift_joint, elbow_joint, wrist_1_joint, wrist_2_joint, wrist_3_joint]
+    drive_pose: carry           # the base drives with the arm in this pose: the footprint and the crop box are for it
+  # The outline on the ground, with the arm in its drive pose and what it carries: corners in the base frame (m).
+  footprint: [[0.54, 0.62], [0.54, -0.62], [-0.70, -0.62], [-0.70, 0.62]]
+  # The box in the base frame (m) whose lidar points are dropped as the robot's own: the footprint, and the height of what
+  # the lidar sees of the robot in its drive pose, with 0.03 m to spare.
+  self_crop: {min: [-0.75, -0.65, -0.10], max: [0.57, 0.65, 1.60]}
+  # A box that the arm carries and the URDF lacks (m, in the link's frame), and the links that it may touch. Leave the line
+  # out when it carries nothing.
+  payload: {link: tool0, size: [1.2, 1.2, 0.04], center: [0.0, 0.0, 0.035], touches: [tool0, wrist_3_link]}
+world:
+  map: {package: mujoco_site_testbed, file: sites/construction_site_v2/map.yaml}      # for Nav2
+  scene: {package: mujoco_site_testbed, file: sites/construction_site_v2/boxes.yaml}  # for MoveIt: boxes, or no line

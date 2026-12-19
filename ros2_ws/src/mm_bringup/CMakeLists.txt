@@ -1,0 +1,58 @@
+cmake_minimum_required(VERSION 3.22)
+project(mm_bringup)
+find_package(ament_cmake REQUIRED)
+find_package(ament_cmake_python REQUIRED)
+find_package(Eigen3 REQUIRED)
+find_package(moveit_msgs REQUIRED)
+find_package(moveit_ros_planning_interface REQUIRED)
+find_package(rclcpp REQUIRED)
+find_package(rclcpp_action REQUIRED)
+find_package(sensor_msgs REQUIRED)
+find_package(tf2_eigen REQUIRED)
+find_package(tf2_ros REQUIRED)
+find_package(yaml-cpp REQUIRED)
+
+set(CMAKE_CXX_STANDARD 17)
+add_compile_options(-Wall -Wextra)
+
+add_library(scene STATIC src/scene.cpp)
+target_link_libraries(scene PUBLIC yaml-cpp::yaml-cpp)
+ament_target_dependencies(scene PUBLIC moveit_msgs)
+
+add_executable(load_scene src/load_scene.cpp)
+target_link_libraries(load_scene scene)
+ament_target_dependencies(load_scene rclcpp)
+
+add_library(crop STATIC src/crop.cpp)
+target_link_libraries(crop PUBLIC Eigen3::Eigen)
+ament_target_dependencies(crop PUBLIC sensor_msgs)
+
+add_executable(crop_robot src/crop_robot.cpp)
+target_link_libraries(crop_robot crop)
+ament_target_dependencies(crop_robot rclcpp tf2_eigen tf2_ros)
+
+add_executable(arm_to src/arm_to.cpp)
+ament_target_dependencies(arm_to moveit_msgs moveit_ros_planning_interface rclcpp rclcpp_action)
+
+ament_python_install_package(${PROJECT_NAME})
+install(TARGETS arm_to crop_robot load_scene DESTINATION lib/${PROJECT_NAME})
+install(DIRECTORY behavior_trees config launch rviz DESTINATION share/${PROJECT_NAME})
+
+if(BUILD_TESTING)
+  find_package(ament_cmake_gtest REQUIRED)
+  find_package(ament_cmake_pytest REQUIRED)
+  ament_add_pytest_test(setup test/test_setup.py)
+  ament_add_pytest_test(nav2 test/test_nav2.py)
+  ament_add_gtest(scene_test test/test_scene.cpp)
+  target_link_libraries(scene_test scene)
+  ament_add_gtest(crop_test test/test_crop.cpp)
+  target_link_libraries(crop_test crop)
+  # With the simulator, some minutes: colcon test --ctest-args -L stack. STACK_TEST_FACTOR slows the simulation down.
+  find_package(mujoco_site_testbed QUIET)
+  if(mujoco_site_testbed_FOUND)
+    add_test(NAME stack COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/test/test_stack.sh v2_unknown_pallet_nav)
+    set_tests_properties(stack PROPERTIES LABELS stack TIMEOUT 1500)
+  endif()
+endif()
+
+ament_package()

@@ -1,0 +1,14 @@
+# Windows 11 with WSL2: windows of the container on the Windows desktop, instead of noVNC. Start it from WSL.
+services:
+  ros:
+    devices:
+      - /dev/dxg  # the GPU
+    environment:
+      DISPLAY: ":0"
+      WAYLAND_DISPLAY: wayland-0
+      XDG_RUNTIME_DIR: /mnt/wslg/runtime-dir
+      LD_LIBRARY_PATH: /usr/lib/wsl/lib
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix
+      - /mnt/wslg:/mnt/wslg
+      - /usr/lib/wsl:/usr/lib/wsl:ro

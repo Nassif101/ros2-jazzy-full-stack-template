@@ -1,0 +1,28 @@
+name: ros2-stack  # another one for each project: the container, its image and its volumes are named after it
+services:
+  ros:
+    build:
+      context: .
+      args:
+        USER_UID: ${USER_UID:-1000}
+        USER_GID: ${USER_GID:-1000}
+    command: sleep infinity
+    init: true
+    shm_size: 2gb
+    environment:
+      DISPLAY: ":99"  # the desktop that novnc starts
+      NOVNC_PORT: ${NOVNC_PORT:-6080}
+    ports:
+      - "127.0.0.1:${NOVNC_PORT:-6080}:6080"  # this host only: the desktop has no password
+    volumes:
+      - ..:/workspace
+      # What colcon writes stays in the container's own file system: through a mount of macOS or Windows it is slow.
+      - build:/workspace/ros2_ws/build
+      - install:/workspace/ros2_ws/install
+      - log:/workspace/ros2_ws/log
+      - ccache:/home/vscode/.cache/ccache
+volumes:
+  build:
+  install:
+  log:
+  ccache:

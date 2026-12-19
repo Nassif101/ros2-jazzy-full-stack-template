@@ -1,0 +1,6 @@
+# The example's robot and simulator (vcs import ros2_ws/src < example.repos). A project of your own replaces it.
+repositories:
+  mujoco-site-testbed:
+    type: git
+    url: https://github.com/Nassif101/mujoco-site-testbed.git
+    version: e325d6683f3239fff8a5f61a46ea9d99d5ab3e89

@@ -1,0 +1,7 @@
+# An NVIDIA GPU in the container. Needs NVIDIA's container toolkit on the host: try `docker run --rm --gpus all ubuntu
+# nvidia-smi` first.
+services:
+  ros:
+    gpus: all
+    environment:
+      NVIDIA_DRIVER_CAPABILITIES: all
